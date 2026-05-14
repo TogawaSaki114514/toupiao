@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生作品人气投票 - 后台管理</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <!-- 统一的 Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#F59E0B',
+            dark: '#1F2937',
+            light: '#F3F4F6'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .glass-effect {
+        @apply bg-white bg-opacity-20 backdrop-blur-lg;
+      }
+      .btn-primary {
+        @apply bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors duration-300;
+      }
+      .btn-secondary {
+        @apply bg-secondary text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors duration-300;
+      }
+      .btn-danger {
+        @apply bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors duration-300;
+      }
+      .card {
+        @apply bg-white rounded-lg shadow-md p-6;
+      }
+      .input-field {
+        @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary;
+      }
+      .badge {
+        @apply px-2 py-1 text-xs font-bold rounded-full;
+      }
+      .badge-hang {
+        @apply bg-red-500 text-white;
+      }
+      .badge-top {
+        @apply bg-orange-500 text-white;
+      }
+      .badge-elite {
+        @apply bg-yellow-200 text-gray-800;
+      }
+      .badge-npc {
+        @apply bg-yellow-100 text-gray-800;
+      }
+      .badge-bad {
+        @apply bg-gray-100 text-gray-800;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- 登录页面 -->
+  <div id="loginPage" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full space-y-8">
+      <div class="text-center">
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">后台管理</h1>
+        <p class="text-gray-600">学生作品人气投票系统</p>
+      </div>
+      
+      <div class="card">
+        <form id="loginForm" class="space-y-6">
+          <div>
+            <label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+            <input type="text" id="username" name="username" class="input-field" placeholder="请输入用户名" required>
+          </div>
+          
+          <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+            <input type="password" id="password" name="password" class="input-field" placeholder="请输入密码" required>
+          </div>
+          
+          <div>
+            <button type="submit" class="w-full btn-primary flex justify-center items-center">
+              <i class="fa fa-lock mr-2"></i>
+              登录
+            </button>
+          </div>
+        </form>
+      </div>
+      
+
+    </div>
+  </div>
+
+  <!-- 管理后台页面 -->
+  <div id="adminPage" class="hidden min-h-screen bg-gray-50">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+          <div class="flex items-center">
+            <h1 class="text-xl font-bold text-gray-900">学生作品人气投票 - 后台管理</h1>
+          </div>
+          <div class="flex items-center space-x-4">
+            <span id="currentUser" class="text-sm text-gray-600">管理员</span>
+            <button id="logoutBtn" class="btn-danger text-sm">
+              <i class="fa fa-sign-out mr-1"></i>
+              退出
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- 数据概览 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+          <div class="flex items-center">
+            <div class="p-3 rounded-full bg-white bg-opacity-20">
+              <i class="fa fa-users text-2xl"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium opacity-80">总投票数</p>
+              <p id="adminTotalVotes" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card bg-gradient-to-br from-green-500 to-green-600 text-white">
+          <div class="flex items-center">
+            <div class="p-3 rounded-full bg-white bg-opacity-20">
+              <i class="fa fa-image text-2xl"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium opacity-80">作品总数</p>
+              <p id="adminTotalWorks" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card bg-gradient-to-br from-yellow-500 to-yellow-600 text-white">
+          <div class="flex items-center">
+            <div class="p-3 rounded-full bg-white bg-opacity-20">
+              <i class="fa fa-user text-2xl"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium opacity-80">参与投票人数</p>
+              <p id="adminUniqueVoters" class="text-2xl font-bold">0</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+          <div class="flex items-center">
+            <div class="p-3 rounded-full bg-white bg-opacity-20">
+              <i class="fa fa-clock-o text-2xl"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium opacity-80">最后投票时间</p>
+              <p id="adminLastVoteTime" class="text-sm font-bold">暂无</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 图表区域 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="card">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">等级分布</h3>
+          <div class="h-80">
+            <canvas id="levelDistributionChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">班级投票分布</h3>
+          <div class="h-80">
+            <canvas id="classDistributionChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 详细数据表格 -->
+      <div class="card mb-8">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-semibold text-gray-900">投票详细记录</h3>
+          <div class="flex space-x-2">
+            <button id="exportCsvBtn" class="btn-secondary text-sm">
+              <i class="fa fa-download mr-1"></i>
+              导出CSV
+            </button>
+            <button id="refreshDataBtn" class="btn-primary text-sm">
+              <i class="fa fa-refresh mr-1"></i>
+              刷新数据
+            </button>
+          </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">投票时间</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作品ID</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作品名称</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作者</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">班级</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">评分</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">等级</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">用户ID</th>
+              </tr>
+            </thead>
+            <tbody id="adminVoteRecords" class="bg-white divide-y divide-gray-200">
+              <!-- 投票记录将通过JavaScript动态生成 -->
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="mt-4 flex justify-between items-center">
+          <div class="text-sm text-gray-700">
+            显示 <span id="recordCount">0</span> 条记录
+          </div>
+          <div class="flex space-x-2">
+            <button id="prevPageBtn" class="btn-secondary text-sm" disabled>
+              <i class="fa fa-chevron-left mr-1"></i>
+              上一页
+            </button>
+            <button id="nextPageBtn" class="btn-secondary text-sm" disabled>
+              下一页
+              <i class="fa fa-chevron-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 作品管理 -->
+      <div class="card">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-semibold text-gray-900">作品管理</h3>
+          <div class="flex space-x-2">
+            <button id="addWorkBtn" class="btn-primary text-sm">
+              <i class="fa fa-plus mr-1"></i>
+              添加作品
+            </button>
+            <button id="clearAllVotesBtn" class="btn-danger text-sm">
+              <i class="fa fa-trash mr-1"></i>
+              清空所有投票
+            </button>
+          </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作品名称</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作者</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">班级</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">平均分</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">等级</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">投票数</th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+              </tr>
+            </thead>
+            <tbody id="adminWorksList" class="bg-white divide-y divide-gray-200">
+              <!-- 作品列表将通过JavaScript动态生成 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 添加作品模态框 -->
+  <div id="addWorkModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">添加新作品</h3>
+      
+      <form id="addWorkForm" class="space-y-4">
+        <div>
+          <label for="workTitle" class="block text-sm font-medium text-gray-700 mb-1">作品名称</label>
+          <input type="text" id="workTitle" name="title" class="input-field" required>
+        </div>
+        
+        <div>
+          <label for="workAuthor" class="block text-sm font-medium text-gray-700 mb-1">作者</label>
+          <input type="text" id="workAuthor" name="author" class="input-field" required>
+        </div>
+        
+        <div>
+          <label for="workClass" class="block text-sm font-medium text-gray-700 mb-1">班级</label>
+          <select id="workClass" name="class" class="input-field" required>
+            <option value="">请选择班级</option>
+            <option value="1班">1班</option>
+            <option value="2班">2班</option>
+            <option value="3班">3班</option>
+            <option value="4班">4班</option>
+            <option value="5班">5班</option>
+            <option value="6班">6班</option>
+          </select>
+        </div>
+        
+        <div>
+          <label for="workImage" class="block text-sm font-medium text-gray-700 mb-1">图片URL</label>
+          <input type="url" id="workImage" name="image" class="input-field" required>
+        </div>
+        
+        <div class="flex justify-end space-x-2">
+          <button type="button" id="cancelAddWorkBtn" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+            取消
+          </button>
+          <button type="submit" class="btn-primary">
+            添加
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 编辑作品模态框 -->
+  <div id="editWorkModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-lg p-6 max-w-md w-full">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">编辑作品</h3>
+      
+      <form id="editWorkForm" class="space-y-4">
+        <input type="hidden" id="editWorkId">
+        
+        <div>
+          <label for="editWorkTitle" class="block text-sm font-medium text-gray-700 mb-1">作品名称</label>
+          <input type="text" id="editWorkTitle" name="title" class="input-field" required>
+        </div>
+        
+        <div>
+          <label for="editWorkAuthor" class="block text-sm font-medium text-gray-700 mb-1">作者</label>
+          <input type="text" id="editWorkAuthor" name="author" class="input-field" required>
+        </div>
+        
+        <div>
+          <label for="editWorkClass" class="block text-sm font-medium text-gray-700 mb-1">班级</label>
+          <select id="editWorkClass" name="class" class="input-field" required>
+            <option value="">请选择班级</option>
+            <option value="1班">1班</option>
+            <option value="2班">2班</option>
+            <option value="3班">3班</option>
+            <option value="4班">4班</option>
+            <option value="5班">5班</option>
+            <option value="6班">6班</option>
+          </select>
+        </div>
+        
+        <div>
+          <label for="editWorkImage" class="block text-sm font-medium text-gray-700 mb-1">图片URL</label>
+          <input type="url" id="editWorkImage" name="image" class="input-field" required>
+        </div>
+        
+        <div class="flex justify-end space-x-2">
+          <button type="button" id="cancelEditWorkBtn" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+            取消
+          </button>
+          <button type="submit" class="btn-primary">
+            保存
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let works = [];
+    let currentPage = 1;
+    const recordsPerPage = 20;
+    let levelDistributionChart = null;
+    let classDistributionChart = null;
+
+    // 等级定义
+    const levels = [
+      { name: '夯', minScore: 9, color: '#FF0000' },
+      { name: '顶级', minScore: 7, color: '#FFA500' },
+      { name: '人上人', minScore: 5, color: '#FFFACD' },
+      { name: 'NPC', minScore: 3, color: '#FAFAD2' },
+      { name: '拉完了', minScore: 0, color: '#FFFFFF' }
+    ];
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeApp();
+    });
+
+    function initializeApp() {
+      // 加载数据
+      loadData();
+      
+      // 绑定事件
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // 登录表单提交
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      
+      // 退出按钮
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      
+      // 刷新数据按钮
+      document.getElementById('refreshDataBtn').addEventListener('click', refreshData);
+      
+      // 导出CSV按钮
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+      
+      // 分页按钮
+      document.getElementById('prevPageBtn').addEventListener('click', goToPrevPage);
+      document.getElementById('nextPageBtn').addEventListener('click', goToNextPage);
+      
+      // 添加作品按钮
+      document.getElementById('addWorkBtn').addEventListener('click', showAddWorkModal);
+      document.getElementById('addWorkForm').addEventListener('submit', handleAddWork);
+      document.getElementById('cancelAddWorkBtn').addEventListener('click', hideAddWorkModal);
+      
+      // 编辑作品按钮
+      document.getElementById('editWorkForm').addEventListener('submit', handleEditWork);
+      document.getElementById('cancelEditWorkBtn').addEventListener('click', hideEditWorkModal);
+      
+      // 清空所有投票按钮
+      document.getElementById('clearAllVotesBtn').addEventListener('click', handleClearAllVotes);
+    }
+
+    // 处理登录
+    function handleLogin(e) {
+      e.preventDefault();
+      
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      
+      // 简单的登录验证（实际应用中应该使用更安全的方式）
+      if (username === 'admin' && password === 'admin') {
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('adminPage').classList.remove('hidden');
+        document.getElementById('currentUser').textContent = username;
+        
+        // 加载并显示数据
+        refreshData();
+      } else {
+        alert('用户名或密码错误！');
+      }
+    }
+
+    // 处理退出
+    function handleLogout() {
+      if (confirm('确定要退出登录吗？')) {
+        document.getElementById('adminPage').classList.add('hidden');
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('loginForm').reset();
+      }
+    }
+
+    // 加载数据
+    function loadData() {
+      const storedWorks = localStorage.getItem('voting_works');
+      if (storedWorks) {
+        works = JSON.parse(storedWorks);
+      } else {
+        // 如果没有数据，使用默认数据
+        works = [
+          {
+            id: 1,
+            title: '城市夜景',
+            author: '张三',
+            class: '1班',
+            image: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/6c132058a79544a1976930d9c43649c9~tplv-a9rns2rl98-image.image?rcl=2024051507503228000000000199580&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1752694621&x-signature=Qn66rGqL%2F8yJ%2Bz1Jk%2F%2F9x3fY3R0%3D',
+            score: '0.0',
+            level: '拉完了',
+            votes: []
+          },
+          {
+            id: 2,
+            title: '田园风光',
+            author: '李四',
+            class: '2班',
+            image: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/5342163f4f62422894729728b7a36b0b~tplv-a9rns2rl98-image.image?rcl=2024051507503228000000000199580&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1752694621&x-signature=z0gBq1j8Y%2F9Z3%2B4kLm5n6p7qR9sT2uV0w%3D',
+            score: '0.0',
+            level: '拉完了',
+            votes: []
+          },
+          {
+            id: 3,
+            title: '科技感建筑',
+            author: '王五',
+            class: '3班',
+            image: 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/987f1234e5d64a3b8c2d1e0f9a8b7c6d~tplv-a9rns2rl98-image.image?rcl=2024051507503228000000000199580&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1752694621&x-signature=AbCdEfGhIjK1MnOpQrStUvWxYz012345',
+            score: '0.0',
+            level: '拉完了',
+            votes: []
+          }
+        ];
+      }
+    }
+
+    // 保存数据
+    function saveData() {
+      localStorage.setItem('voting_works', JSON.stringify(works));
+    }
+
+    // 刷新数据
+    function refreshData() {
+      loadData();
+      updateStatistics();
+      renderVoteRecords();
+      renderWorksList();
+      updateCharts();
+      updatePagination();
+    }
+
+    // 更新统计数据
+    function updateStatistics() {
+      // 计算总投票数
+      const totalVotes = works.reduce((sum, work) => sum + work.votes.length, 0);
+      
+      // 计算参与投票的独立用户数
+      const allVoters = new Set();
+      works.forEach(work => {
+        work.votes.forEach(vote => {
+          allVoters.add(vote.userId);
+        });
+      });
+      const uniqueVoters = allVoters.size;
+      
+      // 找到最后投票时间
+      let lastVoteTime = null;
+      works.forEach(work => {
+        work.votes.forEach(vote => {
+          if (!lastVoteTime || vote.timestamp > lastVoteTime) {
+            lastVoteTime = vote.timestamp;
+          }
+        });
+      });
+      
+      const lastVoteTimeString = lastVoteTime ? new Date(lastVoteTime).toLocaleString('zh-CN') : '暂无';
+      
+      // 更新显示
+      document.getElementById('adminTotalVotes').textContent = totalVotes;
+      document.getElementById('adminTotalWorks').textContent = works.length;
+      document.getElementById('adminUniqueVoters').textContent = uniqueVoters;
+      document.getElementById('adminLastVoteTime').textContent = lastVoteTimeString;
+    }
+
+    // 渲染投票记录
+    function renderVoteRecords() {
+      const tableBodyEl = document.getElementById('adminVoteRecords');
+      tableBodyEl.innerHTML = '';
+      
+      // 收集所有投票记录
+      const allVotes = [];
+      works.forEach(work => {
+        work.votes.forEach(vote => {
+          allVotes.push({
+            workId: work.id,
+            workTitle: work.title,
+            author: work.author,
+            workClass: work.class,
+            score: vote.score,
+            timestamp: vote.timestamp,
+            userId: vote.userId,
+            level: calculateLevel(vote.score).name,
+            levelColor: calculateLevel(vote.score).color
+          });
+        });
+      });
+      
+      // 按时间降序排序
+      allVotes.sort((a, b) => b.timestamp - a.timestamp);
+      
+      // 分页
+      const startIndex = (currentPage - 1) * recordsPerPage;
+      const endIndex = startIndex + recordsPerPage;
+      const paginatedVotes = allVotes.slice(startIndex, endIndex);
+      
+      // 更新记录数
+      document.getElementById('recordCount').textContent = allVotes.length;
+      
+      // 渲染记录
+      paginatedVotes.forEach(vote => {
+        const date = new Date(vote.timestamp);
+        const timeString = date.toLocaleString('zh-CN');
+        
+        const rowEl = document.createElement('tr');
+        rowEl.className = 'hover:bg-gray-50';
+        
+        rowEl.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${timeString}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${vote.workId}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${vote.workTitle}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${vote.author}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${vote.workClass}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">${vote.score.toFixed(1)}</td>
+          <td class="px-6 py-4 whitespace-nowrap">
+            <span class="badge" style="background-color: ${vote.levelColor}; color: ${vote.level === '拉完了' ? '#333' : 'white'}">
+              ${vote.level}
+            </span>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${vote.userId}</td>
+        `;
+        
+        tableBodyEl.appendChild(rowEl);
+      });
+      
+      // 如果没有投票记录，显示提示信息
+      if (paginatedVotes.length === 0) {
+        const emptyRow = document.createElement('tr');
+        emptyRow.innerHTML = `
+          <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+            暂无投票记录
+          </td>
+        `;
+        tableBodyEl.appendChild(emptyRow);
+      }
+      
+      // 更新分页按钮状态
+      updatePaginationButtons(allVotes.length);
+    }
+
+    // 渲染作品列表
+    function renderWorksList() {
+      const tableBodyEl = document.getElementById('adminWorksList');
+      tableBodyEl.innerHTML = '';
+      
+      // 按ID排序
+      const sortedWorks = [...works].sort((a, b) => a.id - b.id);
+      
+      sortedWorks.forEach(work => {
+        const rowEl = document.createElement('tr');
+        rowEl.className = 'hover:bg-gray-50';
+        
+        rowEl.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${work.id}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${work.title}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${work.author}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${work.class}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-bold">${work.score}</td>
+          <td class="px-6 py-4 whitespace-nowrap">
+            <span class="badge" style="background-color: ${calculateLevel(parseFloat(work.score)).color}; color: ${work.level === '拉完了' ? '#333' : 'white'}">
+              ${work.level}
+            </span>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${work.votes.length}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+            <button class="text-blue-600 hover:text-blue-900 mr-3 edit-work-btn" data-id="${work.id}">
+              <i class="fa fa-edit"></i> 编辑
+            </button>
+            <button class="text-red-600 hover:text-red-900 delete-work-btn" data-id="${work.id}">
+              <i class="fa fa-trash"></i> 删除
+            </button>
+          </td>
+        `;
+        
+        tableBodyEl.appendChild(rowEl);
+      });
+      
+      // 绑定编辑和删除按钮事件
+      document.querySelectorAll('.edit-work-btn').forEach(btn => {
+        btn.addEventListener('click', () => showEditWorkModal(parseInt(btn.dataset.id)));
+      });
+      
+      document.querySelectorAll('.delete-work-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleDeleteWork(parseInt(btn.dataset.id)));
+      });
+    }
+
+    // 更新图表
+    function updateCharts() {
+      updateLevelDistributionChart();
+      updateClassDistributionChart();
+    }
+
+    // 更新等级分布图表
+    function updateLevelDistributionChart() {
+      const ctx = document.getElementById('levelDistributionChart').getContext('2d');
+      
+      // 计算各等级的作品数量
+      const levelCounts = {
+        '夯': 0,
+        '顶级': 0,
+        '人上人': 0,
+        'NPC': 0,
+        '拉完了': 0
+      };
+      
+      works.forEach(work => {
+        if (work.level) {
+          levelCounts[work.level]++;
+        }
+      });
+      
+      // 如果图表已存在，销毁它
+      if (levelDistributionChart) {
+        levelDistributionChart.destroy();
+      }
+      
+      // 创建新图表
+      levelDistributionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['夯', '顶级', '人上人', 'NPC', '拉完了'],
+          datasets: [{
+            label: '作品数量',
+            data: [
+              levelCounts['夯'],
+              levelCounts['顶级'],
+              levelCounts['人上人'],
+              levelCounts['NPC'],
+              levelCounts['拉完了']
+            ],
+            backgroundColor: [
+              '#FF0000',
+              '#FFA500',
+              '#FFFACD',
+              '#FAFAD2',
+              '#FFFFFF'
+            ],
+            borderColor: [
+              '#CC0000',
+              '#CC8500',
+              '#E5E5B3',
+              '#E5E5CC',
+              '#E5E5E5'
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 更新班级分布图表
+    function updateClassDistributionChart() {
+      const ctx = document.getElementById('classDistributionChart').getContext('2d');
+      
+      // 计算各班的投票数
+      const classVoteCounts = {};
+      
+      works.forEach(work => {
+        if (!classVoteCounts[work.class]) {
+          classVoteCounts[work.class] = 0;
+        }
+        classVoteCounts[work.class] += work.votes.length;
+      });
+      
+      // 准备数据
+      const labels = Object.keys(classVoteCounts);
+      const data = Object.values(classVoteCounts);
+      
+      // 如果图表已存在，销毁它
+      if (classDistributionChart) {
+        classDistributionChart.destroy();
+      }
+      
+      // 创建新图表
+      classDistributionChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: [
+              '#3B82F6',
+              '#10B981',
+              '#F59E0B',
+              '#8B5CF6',
+              '#EC4899',
+              '#6366F1'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+
+    // 更新分页按钮状态
+    function updatePaginationButtons(totalRecords) {
+      const totalPages = Math.ceil(totalRecords / recordsPerPage);
+      
+      document.getElementById('prevPageBtn').disabled = currentPage === 1;
+      document.getElementById('nextPageBtn').disabled = currentPage === totalPages || totalPages === 0;
+    }
+
+    // 跳转到上一页
+    function goToPrevPage() {
+      if (currentPage > 1) {
+        currentPage--;
+        renderVoteRecords();
+      }
+    }
+
+    // 跳转到下一页
+    function goToNextPage() {
+      const totalRecords = works.reduce((sum, work) => sum + work.votes.length, 0);
+      const totalPages = Math.ceil(totalRecords / recordsPerPage);
+      
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderVoteRecords();
+      }
+    }
+
+    // 导出为CSV
+    function exportToCsv() {
+      // 收集所有投票记录
+      const allVotes = [];
+      works.forEach(work => {
+        work.votes.forEach(vote => {
+          allVotes.push({
+            time: new Date(vote.timestamp).toLocaleString('zh-CN'),
+            workId: work.id,
+            workTitle: work.title,
+            author: work.author,
+            workClass: work.class,
+            score: vote.score.toFixed(1),
+            level: calculateLevel(vote.score).name,
+            userId: vote.userId
+          });
+        });
+      });
+      
+      // 按时间降序排序
+      allVotes.sort((a, b) => new Date(b.time) - new Date(a.time));
+      
+      // 创建CSV内容
+      let csvContent = "数据导出时间," + new Date().toLocaleString('zh-CN') + "\n";
+      csvContent += "投票时间,作品ID,作品名称,作者,班级,评分,等级,用户ID\n";
+      
+      allVotes.forEach(vote => {
+        csvContent += `${vote.time},${vote.workId},${vote.workTitle},${vote.author},${vote.workClass},${vote.score},${vote.level},${vote.userId}\n`;
+      });
+      
+      // 创建下载链接
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', '投票数据导出.csv');
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // 显示添加作品模态框
+    function showAddWorkModal() {
+      document.getElementById('addWorkModal').classList.remove('hidden');
+      document.getElementById('addWorkForm').reset();
+    }
+
+    // 隐藏添加作品模态框
+    function hideAddWorkModal() {
+      document.getElementById('addWorkModal').classList.add('hidden');
+    }
+
+    // 处理添加作品
+    function handleAddWork(e) {
+      e.preventDefault();
+      
+      const formData = new FormData(e.target);
+      const newWork = {
+        id: Date.now(), // 使用时间戳作为ID
+        title: formData.get('title'),
+        author: formData.get('author'),
+        class: formData.get('class'),
+        image: formData.get('image'),
+        score: '0.0',
+        level: '拉完了',
+        votes: []
+      };
+      
+      works.push(newWork);
+      saveData();
+      refreshData();
+      hideAddWorkModal();
+      
+      alert('作品添加成功！');
+    }
+
+    // 显示编辑作品模态框
+    function showEditWorkModal(workId) {
+      const work = works.find(w => w.id === workId);
+      if (!work) return;
+      
+      document.getElementById('editWorkId').value = work.id;
+      document.getElementById('editWorkTitle').value = work.title;
+      document.getElementById('editWorkAuthor').value = work.author;
+      document.getElementById('editWorkClass').value = work.class;
+      document.getElementById('editWorkImage').value = work.image;
+      
+      document.getElementById('editWorkModal').classList.remove('hidden');
+    }
+
+    // 隐藏编辑作品模态框
+    function hideEditWorkModal() {
+      document.getElementById('editWorkModal').classList.add('hidden');
+    }
+
+    // 处理编辑作品
+    function handleEditWork(e) {
+      e.preventDefault();
+      
+      const workId = parseInt(document.getElementById('editWorkId').value);
+      const work = works.find(w => w.id === workId);
+      if (!work) return;
+      
+      const formData = new FormData(e.target);
+      
+      work.title = formData.get('title');
+      work.author = formData.get('author');
+      work.class = formData.get('class');
+      work.image = formData.get('image');
+      
+      saveData();
+      refreshData();
+      hideEditWorkModal();
+      
+      alert('作品更新成功！');
+    }
+
+    // 处理删除作品
+    function handleDeleteWork(workId) {
+      if (confirm('确定要删除这个作品吗？此操作不可撤销。')) {
+        const index = works.findIndex(w => w.id === workId);
+        if (index !== -1) {
+          works.splice(index, 1);
+          saveData();
+          refreshData();
+          alert('作品删除成功！');
+        }
+      }
+    }
+
+    // 处理清空所有投票
+    function handleClearAllVotes() {
+      if (confirm('确定要清空所有投票数据吗？此操作不可撤销。')) {
+        works.forEach(work => {
+          work.votes = [];
+          work.score = '0.0';
+          work.level = '拉完了';
+        });
+        
+        saveData();
+        refreshData();
+        alert('所有投票数据已清空！');
+      }
+    }
+
+    // 计算等级
+    function calculateLevel(score) {
+      for (const level of levels) {
+        if (score >= level.minScore) {
+          return level;
+        }
+      }
+      return levels[levels.length - 1];
+    }
+
+    // 更新分页
+    function updatePagination() {
+      currentPage = 1;
+      renderVoteRecords();
+    }
+  </script>
+</body>
+</html>
